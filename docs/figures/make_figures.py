@@ -2,7 +2,8 @@
 
 Run:  python docs/figures/make_figures.py
 Outputs (docs/figures/):
-  architecture.png    System Architecture, modules ①–⑧ (landscape; Word + slides)
+  architecture.png    System Architecture, modules ①–⑧ (landscape; slides, README)
+  architecture_tall.png  Same architecture, portrait (Word document)
   flowchart.png       Processing flowchart, portrait (Word document)
   flowchart_wide.png  Same flowchart, landscape snake layout (slides)
 
@@ -99,13 +100,82 @@ def path(ax, xs, ys, color=GREY, ls="-", label=None, lpos=None, fs=11, lw=2.0):
                 bbox=dict(fc=WHITE, ec="none", pad=1.5))
 
 
-def module(ax, x, y, w, h, title, lines, fc, ec, tc, fs_t=15.5, fs=13.5, lc=INK):
-    """Architecture module: rounded box, bold title, left-aligned bullet lines."""
+def module(ax, x, y, w, h, title, lines, fc, ec, tc, fs_t=15.5, fs=13.5, lc=INK, cols=1):
+    """Architecture module: rounded box, bold title, left-aligned lines (optionally in columns)."""
     ax.add_patch(FancyBboxPatch((x, y), w, h, boxstyle="round,pad=0,rounding_size=0.12", fc=fc, ec=ec, lw=2.2))
-    ax.text(x + w / 2, y + h - 0.28, title, ha="center", va="center", fontsize=fs_t, fontweight="bold", color=tc)
+    ax.text(x + w / 2, y + h - fs_t / 72 * 1.3, title, ha="center", va="center", fontsize=fs_t,
+            fontweight="bold", color=tc)
     lh = fs / 72 * 1.55
+    first = fs_t / 72 * 2.6 + fs / 72 * 0.5
+    per_col = -(-len(lines) // cols)
     for k, ln in enumerate(lines):
-        ax.text(x + 0.16, y + h - 0.68 - k * lh, ln, ha="left", va="center", fontsize=fs, color=lc)
+        c, r = divmod(k, per_col)
+        ax.text(x + 0.18 + c * (w / cols), y + h - first - r * lh, ln, ha="left", va="center", fontsize=fs, color=lc)
+
+
+# ================================================================== architecture (portrait)
+def architecture_tall():
+    """Portrait version for the Word document: modules ①–⑧ flow top → bottom."""
+    W, H = 12.0, 17.0
+    fig, ax = canvas(W, H)
+    ax.text(W / 2, H - 0.35, "AI Plant Doctor — System Architecture", ha="center", va="center",
+            fontsize=24, fontweight="bold", color=GREEN)
+    L, R, CW = 0.70, 6.40, 4.90                      # left / right column x, column width
+    FT, FB = 18, 16                                  # title / body font size
+    rows = {1: (13.80, 2.00), 2: (11.05, 2.00), 3: (7.25, 3.05), 4: (3.80, 2.70), 5: (0.35, 2.70)}
+    y1, h1 = rows[1]; y2, h2 = rows[2]; y3, h3 = rows[3]; y4, h4 = rows[4]; y5, h5 = rows[5]
+
+    module(ax, L, y1, CW, h1, "① User / Scenario", ["家庭園藝・溫室番茄農", "LINE Bot・Web 儀表板", "拍照提問・接收預警"],
+           SKY, BLUE, BLUE, FT, FB)
+    module(ax, R, y1, CW, h1, "② Query / Input", ["文字問題 Q・葉片影像 I", "植物 ID・位置", "感測串流 S(t)"],
+           SKY, BLUE, BLUE, FT, FB)
+    module(ax, L, y2, R + CW - L, h2, "③ Planner & Reasoning Agent (LLM)",
+           ["意圖分類・任務分解", "ReAct 工具呼叫", "鑑別假說 H = {h1..hk}",
+            "證據不足 → 追問 (Loop)", "Guardrail：無引用不談用藥", "可替換：雲端 / 本地 LLM"],
+           GREEN, GREEN, WHITE, FT, FB, lc=WHITE, cols=2)
+    module(ax, L, y3, CW, h3, "④ Data Acquisition / Retrieval",
+           ["感測窗 → InfluxDB", "氣象署 Open Data API", "影像・照護紀錄", "知識庫向量檢索",
+            "前處理：補值・去離群", "影像品質檢查 → 重拍"], LIGHT, GREEN, GREEN, FT, FB)
+    iot_h = 2.40
+    module(ax, R, y3 + h3 - iot_h, CW, iot_h, "IoT Sensor Node",
+           ["ESP32 + SHT31 溫濕度", "土壤濕度・光照", "葉面濕潤感測器", "每 5 分鐘 → MQTT"], SOIL_BG, SOIL, SOIL, FT, FB)
+    module(ax, L, y4, CW, h4, "⑤ Analytics Engine",
+           ["5a 影像模型 ViT / CNN", "     溫度校準 + OOD 偵測", "5b VPD・葉濕時數", "5c TOMCAST DSV",
+            "     灰黴病風險指數"], LIGHT, GREEN, GREEN, FT, FB)
+    module(ax, R, y4, CW, h4, "⑥ Domain Knowledge",
+           ["病害三角 寄主×病原×環境", "症狀→病因 鑑別知識圖譜", "生物性 vs 非生物性", "RAG：植保手冊・推廣文件",
+            "IPM 分級防治規則"], SOIL_BG, SOIL, SOIL, FT, FB)
+    module(ax, L, y5, CW, h5, "⑦ Decision / Recommendation",
+           ["證據融合 P(h | I, S, K)", "鑑別診斷排序 + 信心值", "信心 < τ → 追問 / 轉介", "IPM：栽培→物理→生物",
+            "        →化學 (最後手段)"], AMBER, AMBER_EC, "#4A3000", FT, FB)
+    module(ax, R, y5, CW, h5, "⑧ Output & Interaction",
+           ["診斷報告 + 信心值", "證據卡：熱圖・趨勢・引用", "照護排程・預警推播", "使用者回饋 → 寫回紀錄"],
+           SKY, BLUE, BLUE, FT, FB)
+
+    FS = 13
+    lm, rm = L + CW / 2, R + CW / 2
+    arrow(ax, L + CW, y1 + h1 / 2, R, y1 + h1 / 2, fs=FS)
+    arrow(ax, rm, y1, rm, y2 + h2, "Q, I", lx=0.4, fs=FS)
+    arrow(ax, lm - 0.9, y2, lm - 0.9, y3 + h3, "tool calls", lx=-0.75, fs=FS)
+    arrow(ax, lm + 0.9, y3 + h3, lm + 0.9, y2, "observations", lx=0.95, fs=FS)
+    arrow(ax, R, y3 + h3 - iot_h / 2, L + CW, y3 + h3 - iot_h / 2, "MQTT", color=SOIL, ly=0.22, fs=FS)
+    arrow(ax, lm, y3, lm, y4 + h4, "clean data", lx=0.75, fs=FS)
+    arrow(ax, L + CW - 0.3, y3, R + 0.5, y4 + h4, "query", color=SOIL, lx=0.35, ly=0.1, fs=FS)
+    arrow(ax, R, y4 + h4 / 2, L + CW, y4 + h4 / 2, "priors", color=SOIL, ly=0.25, fs=FS)
+    arrow(ax, lm, y4, lm, y5 + h5, "scores", lx=0.55, fs=FS)
+    arrow(ax, R + 0.5, y4, L + CW - 0.3, y5 + h5, "citations", color=SOIL, lx=0.45, ly=-0.05, fs=FS)
+    arrow(ax, L + CW, y5 + h5 / 2, R, y5 + h5 / 2, "R", ly=0.22, fs=FS)
+    # ⑦ → ③ re-plan loop (left rail)
+    path(ax, [L, 0.30, 0.30, L], [y5 + h5 / 2, y5 + h5 / 2, y2 + h2 / 2, y2 + h2 / 2], color=RED, ls="--")
+    ax.text(0.30, (y4 + y3 + h3) / 2, "證據不足 → 重新規劃 / 追問 (Loop)", fontsize=FS, color=RED, rotation=90,
+            ha="center", va="center", bbox=dict(fc=WHITE, ec="none", pad=2))
+    # ⑧ → ① feedback loop (right rail + top)
+    path(ax, [R + CW, 11.70, 11.70, lm, lm], [y5 + h5 / 2, y5 + h5 / 2, 16.2, 16.2, y1 + h1], color=BLUE, ls="--")
+    ax.text(11.70, (y4 + y3 + h3) / 2, "回饋迴圈：報告・追問・推播回到使用者", fontsize=FS, color=BLUE, rotation=90,
+            ha="center", va="center", bbox=dict(fc=WHITE, ec="none", pad=2))
+
+    fig.savefig(OUT / "architecture_tall.png", facecolor=WHITE)
+    plt.close(fig)
 
 
 # ======================================================================= architecture
@@ -322,6 +392,7 @@ def flowchart_wide():
 
 if __name__ == "__main__":
     architecture()
+    architecture_tall()
     flowchart()
     flowchart_wide()
     print("figures written to", OUT)

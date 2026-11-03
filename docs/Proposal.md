@@ -173,7 +173,7 @@ AI Plant Doctor: A Domain AI Agent Integrating IoT Sensing, Image Diagnosis and 
 
 ### 5.1 System Architecture
 
-![System Architecture](figures/architecture.png)
+![System Architecture](figures/architecture_tall.png)
 
 *圖 1：AI Plant Doctor 系統架構（模組 ①–⑧）*
 
