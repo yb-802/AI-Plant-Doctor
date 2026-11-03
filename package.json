@@ -1,0 +1,13 @@
+{
+  "name": "ai-plant-doctor-docs",
+  "private": true,
+  "description": "Build scripts for the proposal documents (docs/Proposal.docx, docs/Proposal.pptx)",
+  "scripts": {
+    "build:docx": "node docs/build/build_docx.js",
+    "build:pptx": "node docs/build/build_pptx.js"
+  },
+  "devDependencies": {
+    "docx": "^9.15.1",
+    "pptxgenjs": "^4.0.1"
+  }
+}
