@@ -5,6 +5,16 @@ const pptxgen = require("pptxgenjs");
 const DOCS = path.resolve(__dirname, "..");
 const FIG = p => path.join(DOCS, "figures", p);
 const OUT = path.join(DOCS, "Proposal.pptx");
+const fs = require("fs");
+// place a PNG as large as possible inside the slide body (below the title)
+function bigFigure(slide, file, alt, name) {
+  const buf = fs.readFileSync(FIG(file));
+  const ar = buf.readUInt32BE(16) / buf.readUInt32BE(20);
+  const maxW = 9.4, maxH = 4.3, top = 0.88;
+  let w = maxW, h = w / ar;
+  if (h > maxH) { h = maxH; w = h * ar; }
+  slide.addImage({ path: FIG(file), x: (10 - w) / 2, y: top, w, h, objectName: name, altText: alt });
+}
 
 const THEME = {
   name: "Plant Doctor",
@@ -319,7 +329,7 @@ card(s, 0.5, 3.4, 9.0, 1.45, "情境範例", "溫室番茄出現褐色輪紋病�
 
 // 16 Architecture
 s = content("Proposed Scheme", "System Architecture（模組 ①–⑧）");
-s.addImage({ path: FIG("architecture.png"), x: (10 - 4.15 * 2430 / 1530) / 2, y: 0.95, w: 4.15 * 2430 / 1530, h: 4.15, objectName: "fig-architecture", altText: "AI Plant Doctor system architecture with modules 1 to 8" });
+bigFigure(s, "architecture.png", "AI Plant Doctor system architecture with modules 1 to 8", "fig-architecture");
 
 // 17 Modules
 s = content("Proposed Scheme", "模組說明");
@@ -341,9 +351,10 @@ s = content("Proposed Scheme", "模組說明");
 
 // 18 Flowchart
 s = content("Proposed Scheme", "Flowchart：完整處理流程");
-const fh = 4.2, fw = fh * 1830 / 2580;
-s.addImage({ path: FIG("flowchart.png"), x: 0.5, y: 0.95, w: fw, h: fh, objectName: "fig-flowchart", altText: "Processing flowchart with decisions, loops, exceptions and human-in-the-loop" });
-card(s, 3.75, 1.0, 5.75, 3.85, "關鍵分支", [
+bigFigure(s, "flowchart_wide.png", "Processing flowchart with decisions, loops, exceptions and human-in-the-loop", "fig-flowchart");
+s.addNotes("流程由上排左至右、再由下排右至左。紅色為 Exception / Human / Loop，藍色為無影像分支。");
+s = content("Proposed Scheme", "Flowchart：關鍵分支說明");
+card(s, 0.5, 1.0, 9.0, 3.85, "Decision · Loop · Exception · Human-in-the-loop", [
   "Decision：有無影像？影像品質？資料完整？信心 ≥ τ？",
   "Loop：品質差 → 請使用者重拍；信心不足 → 追問後回到 ③ 重新規劃",
   "Exception：感測缺值 → 補值並降低環境證據權重",

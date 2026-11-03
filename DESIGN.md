@@ -155,7 +155,7 @@ AIOT_project/
 ├── README.md, DESIGN.md, requirements.txt, pytest.ini
 ├── docs/
 │   ├── Proposal.md / Proposal.docx / Proposal.pptx
-│   ├── figures/ (architecture.png, flowchart.png, make_figures.py)
+│   ├── figures/ (architecture.png, flowchart.png, flowchart_wide.png, make_figures.py)
 │   └── build/   (build_docx.js: Proposal.md → .docx, build_pptx.js → .pptx)
 ├── src/plant_doctor/
 │   ├── agent/plant_doctor_agent.py   ③ planner skeleton (Algorithm 1)

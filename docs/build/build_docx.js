@@ -5,7 +5,7 @@ const path = require("path");
 const {
   Document, Packer, Paragraph, TextRun, HeadingLevel, Table, TableRow, TableCell, WidthType,
   ShadingType, ImageRun, AlignmentType, LevelFormat, BorderStyle, TableOfContents, PageBreak,
-  Footer, PageNumber,
+  Footer, PageNumber, PageOrientation,
 } = require("docx");
 
 const DOCS = path.resolve(__dirname, "..");
@@ -61,17 +61,33 @@ function table(rows) {
   });
 }
 
-function image(rel) {
+function image(rel, landscape) {
   const p = path.join(DOCS, rel);
   const buf = fs.readFileSync(p);
   const w = buf.readUInt32BE(16), h = buf.readUInt32BE(20); // PNG IHDR
-  const maxW = 620, maxH = 820;
+  const maxW = landscape ? 965 : 640, maxH = landscape ? 520 : 880;
   let dw = maxW, dh = Math.round((h / w) * maxW);
   if (dh > maxH) { dh = maxH; dw = Math.round((w / h) * maxH); }
   return new Paragraph({ alignment: AlignmentType.CENTER, children: [new ImageRun({ type: "png", data: buf, transformation: { width: dw, height: dh } })] });
 }
 
-const children = [];
+// sections: portrait by default; the architecture figure gets its own landscape page
+const sections = [];
+let children = [];
+let landscape = false;
+let lastH1 = -1;
+const footer = () => new Footer({ children: [new Paragraph({ alignment: AlignmentType.CENTER,
+  children: [new TextRun({ children: ["AI Plant Doctor — Proposal  |  ", PageNumber.CURRENT], font: FONT, size: 18, color: "777777" })] })] });
+function flush(nextLandscape) {
+  const size = landscape
+    ? { width: PAGE_W, height: 16838, orientation: PageOrientation.LANDSCAPE }
+    : { width: PAGE_W, height: 16838 };
+  sections.push({ properties: { page: { size, margin: { top: 1134, bottom: 1134, left: MARGIN, right: MARGIN } } },
+    footers: { default: footer() }, children });
+  children = [];
+  landscape = nextLandscape;
+}
+const nextNonBlank = k => { k++; while (k < md.length && !md[k].trim()) k++; return md[k] || ""; };
 let i = 0;
 let firstH2 = true;
 let numInst = 0, prevNum = false;
@@ -113,10 +129,17 @@ while (i < md.length) {
     if (!firstH2 || true) children.push(new Paragraph({ children: [new PageBreak()] }));
     firstH2 = false;
     children.push(new Paragraph({ heading: HeadingLevel.HEADING_1, children: runs(line.slice(3)) }));
+    lastH1 = children.length - 1;
   } else if (line.startsWith("### ")) {
+    if (/architecture\.png/.test(nextNonBlank(i))) {
+      // move a just-written chapter heading (and its page break) onto the landscape page
+      const carry = lastH1 === children.length - 1 ? children.splice(lastH1 - 1, 2).slice(1) : [];
+      flush(true);
+      children.push(...carry);
+    }
     children.push(new Paragraph({ heading: HeadingLevel.HEADING_2, children: runs(line.slice(4)) }));
   } else if (/^!\[.*\]\((.+)\)/.test(line)) {
-    children.push(image(line.match(/^!\[.*\]\((.+)\)/)[1]));
+    children.push(image(line.match(/^!\[.*\]\((.+)\)/)[1], landscape));
   } else if (line.startsWith("> ")) {
     children.push(new Paragraph({ indent: { left: 567 }, spacing: { before: 120, after: 120 },
       border: { left: { style: BorderStyle.SINGLE, size: 18, color: "97BC62", space: 8 } },
@@ -129,6 +152,7 @@ while (i < md.length) {
     children.push(new Paragraph({ numbering: { reference: "bul", level: lvl }, children: runs(line.replace(/^\s*- /, "")) }));
   } else if (/^\*圖/.test(line)) {
     children.push(new Paragraph({ alignment: AlignmentType.CENTER, spacing: { after: 200 }, children: runs(line.slice(1, -1), { size: 19, color: "555555" }) }));
+    if (landscape) flush(false);
   } else if (/^\[\d+\]/.test(line)) {
     children.push(new Paragraph({ indent: { left: 567, hanging: 567 }, spacing: { after: 80 }, children: runs(line, { size: 19 }) }));
   } else if (line.trim()) {
@@ -137,6 +161,7 @@ while (i < md.length) {
   prevNum = /^\d+\. /.test(line);
   i++;
 }
+flush(false);
 
 const doc = new Document({
   creator: "AI Plant Doctor Team",
@@ -162,12 +187,7 @@ const doc = new Document({
         { level: 0, format: LevelFormat.DECIMAL, text: "%1.", alignment: AlignmentType.LEFT, style: { paragraph: { indent: { left: 567, hanging: 283 } } } }] },
     ],
   },
-  sections: [{
-    properties: { page: { size: { width: PAGE_W, height: 16838 }, margin: { top: 1134, bottom: 1134, left: MARGIN, right: MARGIN } } },
-    footers: { default: new Footer({ children: [new Paragraph({ alignment: AlignmentType.CENTER,
-      children: [new TextRun({ children: ["AI Plant Doctor — Proposal  |  ", PageNumber.CURRENT], font: FONT, size: 18, color: "777777" })] })] }) },
-    children,
-  }],
+  sections,
 });
 
 Packer.toBuffer(doc).then(buf => {
