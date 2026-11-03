@@ -56,10 +56,3 @@ To be added in the implementation stage: a LINE Bot demo video and screenshots.
 ## Repository Layout
 
 See [DESIGN.md §8](DESIGN.md#8-implementation).
-
-## Team
-
-| Name | Student ID | Role |
-|---|---|---|
-| ____ | ____ | IoT / data pipeline |
-| ____ | ____ | AI model / agent |
